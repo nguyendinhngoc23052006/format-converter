@@ -1,5 +1,5 @@
 import yaml from 'js-yaml';
-import TOML from '@iarna/toml';
+import { stringify as stringifyToml } from 'smol-toml';
 import type { Format } from './formats';
 
 export interface SerializeSuccess {
@@ -34,16 +34,16 @@ function serializeYaml(value: unknown): SerializeResult {
 }
 
 // TOML only accepts a top-level table (plain object). Primitives, arrays, and null are wrapped.
-function toTomlTable(value: unknown): TOML.JsonMap {
+function toTomlTable(value: unknown): Record<string, unknown> {
   if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
-    return value as TOML.JsonMap;
+    return value as Record<string, unknown>;
   }
-  return { value: value as TOML.AnyJson };
+  return { value };
 }
 
 function serializeToml(value: unknown): SerializeResult {
   try {
-    return { ok: true, text: TOML.stringify(toTomlTable(value)) };
+    return { ok: true, text: stringifyToml(toTomlTable(value)) };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
