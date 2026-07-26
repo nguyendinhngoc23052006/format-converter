@@ -1,5 +1,5 @@
 import yaml from 'js-yaml';
-import TOML from '@iarna/toml';
+import { parse as parseTomlString, TomlError } from 'smol-toml';
 import type { Format } from './formats';
 
 export interface ParseError {
@@ -60,18 +60,22 @@ function parseYaml(input: string): ParseResult {
 
 function parseToml(input: string): ParseResult {
   try {
-    return { ok: true, value: TOML.parse(input) };
+    return { ok: true, value: parseTomlString(input) };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    const err = e as { line?: number; column?: number };
-    return {
-      ok: false,
-      error: {
-        message: msg,
-        line: typeof err.line === 'number' ? err.line + 1 : undefined,
-        column: typeof err.column === 'number' ? err.column + 1 : undefined,
-      },
-    };
+    if (e instanceof TomlError) {
+      const line = e.line;
+      const column = e.column;
+      return {
+        ok: false,
+        error: {
+          message: msg,
+          line: typeof line === 'number' ? line + 1 : undefined,
+          column: typeof column === 'number' ? column + 1 : undefined,
+        },
+      };
+    }
+    return { ok: false, error: { message: msg } };
   }
 }
 
