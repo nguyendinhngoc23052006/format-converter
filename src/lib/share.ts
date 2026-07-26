@@ -28,9 +28,17 @@ export function encodeState(state: ShareState): string {
   return toBase64Url(bytes);
 }
 
+// A share URL any human would reasonably paste is a few hundred KB at
+// most (a 200 KB base64 blob ≈ 150 KB of JSON, plenty for even a full
+// docker-compose stack). Rejecting anything above this cap prevents a
+// crafted URL from freezing the tab on load — a self-inflicted DoS,
+// but still worth guarding.
+const MAX_HASH_CHARS = 200_000;
+
 export function decodeState(hash: string): ShareState | null {
   const raw = hash.startsWith('#') ? hash.slice(1) : hash;
   if (!raw) return null;
+  if (raw.length > MAX_HASH_CHARS) return null;
   try {
     const bytes = fromBase64Url(raw);
     const json = new TextDecoder().decode(bytes);
